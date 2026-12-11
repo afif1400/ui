@@ -352,7 +352,12 @@ function exit(
   const owner = Observer && new Observer(() => (written = true))
   owner?.observe(el, { attributeFilter: ["inert"] })
   let frame = 0
+  let settled = false
   const reset = () => {
+    if (settled) {
+      return
+    }
+    settled = true
     cancelAnimationFrame(frame)
     pendingResets.delete(el)
     el.removeAttribute("data-ending-style")

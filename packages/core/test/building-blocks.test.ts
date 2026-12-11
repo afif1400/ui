@@ -698,6 +698,28 @@ describe("bindPanel", () => {
       el.remove()
     })
   }
+
+  test("reopening a panel whose owner manages inert does not put inert back", async () => {
+    const el = document.createElement("div")
+    el.getAnimations = () =>
+      [{ finished: Promise.resolve() }] as unknown as Animation[]
+    document.body.append(el)
+    const { change, cleanup } = panelOf(el, "animate", {
+      open: true,
+      exiting: false,
+    })
+
+    el.setAttribute("inert", "")
+    change(false, true)
+    await nextFrames(4)
+    expect(el.hasAttribute("inert")).toBe(true)
+
+    el.removeAttribute("inert")
+    change(true, false)
+    expect(el.hasAttribute("inert")).toBe(false)
+    cleanup()
+    el.remove()
+  })
 })
 
 describe("animateOut", () => {
@@ -862,6 +884,18 @@ describe("animateOut", () => {
     animateOut(kept, () => {})
     await nextFrames(3)
     expect(kept.hasAttribute("inert")).toBe(true)
+  })
+
+  test("stopping an exit after it has settled does not put inert back", async () => {
+    const el = animating()
+    el.setAttribute("inert", "")
+    const stop = animateOut(el, () => {})
+    await nextFrames(3)
+    expect(el.hasAttribute("inert")).toBe(true)
+
+    el.removeAttribute("inert")
+    stop()
+    expect(el.hasAttribute("inert")).toBe(false)
   })
 })
 
